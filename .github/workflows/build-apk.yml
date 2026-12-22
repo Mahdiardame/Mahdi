@@ -57,9 +57,9 @@ jobs:
             fi
           fi
 
-      - name: Print SHA-1 fingerprint
+      - name: Print SHA-1 and SHA-256 fingerprints
         run: |
-          keytool -list -v -keystore project_src/debug.keystore -storepass android -alias androiddebugkey | grep -i "SHA1:" || true
+          keytool -list -v -keystore project_src/debug.keystore -storepass android -alias androiddebugkey | grep -iE "SHA1:|SHA256:" || true
 
       - name: Find Android project and build Debug APK
         run: |
