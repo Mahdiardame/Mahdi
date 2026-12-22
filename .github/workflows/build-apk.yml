@@ -44,15 +44,22 @@ jobs:
       - name: Copy debug.keystore to expected paths
         run: |
           ANDROID_DIR=$(find project_src -maxdepth 4 -name "gradlew" -exec dirname {} \; | head -n 1)
+          SRC="project_src/debug.keystore"
           if [ -n "$ANDROID_DIR" ]; then
-            cp -f "project_src/debug.keystore" "$ANDROID_DIR/debug.keystore"
+            mkdir -p "$ANDROID_DIR" "$ANDROID_DIR/app"
+            DST1="$ANDROID_DIR/debug.keystore"
+            DST2="$ANDROID_DIR/app/debug.keystore"
+            if [ "$(realpath "$SRC")" != "$(realpath "$DST1")" ]; then
+              cp -f "$SRC" "$DST1"
+            fi
+            if [ "$(realpath "$SRC")" != "$(realpath "$DST2")" ]; then
+              cp -f "$SRC" "$DST2"
+            fi
           fi
-          mkdir -p "project_src/untitled-dec-21-2026-9-46-59-pm.zip"
-          cp -f "project_src/debug.keystore" "project_src/untitled-dec-21-2026-9-46-59-pm.zip/debug.keystore"
 
       - name: Print SHA-1 fingerprint
         run: |
-          keytool -list -v -keystore project_src/debug.keystore -storepass android -alias androiddebugkey | grep SHA1
+          keytool -list -v -keystore project_src/debug.keystore -storepass android -alias androiddebugkey | grep -i "SHA1:" || true
 
       - name: Find Android project and build Debug APK
         run: |
