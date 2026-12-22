@@ -26,7 +26,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Ensure debug.keystore exists
+            - name: Ensure debug.keystore exists
         run: |
           KEYSTORE_PATH="project_src/debug.keystore"
           if [ ! -f "$KEYSTORE_PATH" ]; then
@@ -41,6 +41,10 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: Print SHA-1 fingerprint
+        run: |
+          keytool -list -v -keystore project_src/debug.keystore -storepass android -alias androiddebugkey | grep SHA1
+
       - name: Find Android project and build Debug APK
         run: |
           ANDROID_DIR=$(find project_src -maxdepth 4 -name "gradlew" -exec dirname {} \; | head -n 1)
@@ -54,3 +58,4 @@ jobs:
         with:
           name: app-debug
           path: "**/app/build/outputs/apk/debug/app-debug.apk"
+
