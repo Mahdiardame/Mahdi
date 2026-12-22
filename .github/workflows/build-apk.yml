@@ -1,0 +1,69 @@
+name: Build Android APK from ZIP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          mkdir -p project_src
+          unzip -o "untitled-dec-21-2026-9-46-59-pm.zip" -d project_src
+          ls -la project_src
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Build web and sync Capacitor Android
+        run: |
+          SRC_DIR="project_src"
+          if [ ! -f "$SRC_DIR/package.json" ]; then
+            SUB_PKG=$(find "$SRC_DIR" -maxdepth 2 -name "package.json" | head -n 1)
+            if [ -n "$SUB_PKG" ]; then
+              SRC_DIR=$(dirname "$SUB_PKG")
+            fi
+          fi
+
+          cd "$SRC_DIR"
+          if [ -f "package.json" ]; then
+            npm install
+            npm run build || true
+            WEB_DIR="dist"
+            [ -d "build" ] && WEB_DIR="build"
+            if [ ! -d "android" ]; then
+              npm install @capacitor/core @capacitor/cli @capacitor/android
+              npx cap init "MahdiApp" "com.aistudio.rahyaft.mzpqkv" --web-dir="$WEB_DIR"
+              npx cap add android
+            fi
+            npx cap sync android
+            ANDROID_DIR="$(pwd)/android"
+          else
+            ANDROID_DIR=$(find "$(pwd)" -maxdepth 3 -name "gradlew" -exec dirname {} \; | head -n 1)
+          fi
+
+          echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
+
+      - name: Build Debug APK
+        run: |
+          cd "$ANDROID_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
